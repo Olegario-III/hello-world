@@ -1,20 +1,29 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import ProfileCard from "@/components/ProfileCard";
+import { StyleSheet, View } from "react-native";
 
 export default function HomeScreen() {
   return (
     <View style={styles.container}>
-      <Image 
-      source={{
-        uri: "https://reactnative.dev/img/tiny_logo.png"
-      }}
-      style={styles.image}
+      <ProfileCard 
+      name="Olegario"
+      age={29}
+      course="BSIT"
       />
-      <Text style={styles.title}>
-        My fisrt App!
-      </Text>
-      <Text style={styles.subtitle}>
-        Future Mobile Developer.
-      </Text>
+      <ProfileCard 
+      name="Juan"
+      age={25}
+      course="BSIT"
+      />
+      <ProfileCard 
+      name="Maria"
+      age={22}
+      course="Computer Science"
+      />
+      <ProfileCard 
+      name="Pedro"
+      age={30}
+      course="Information Technology"
+      />
     </View>
   );
 }
@@ -23,24 +32,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#dfb80d",
-    padding:24,
-  },
-
-  image: {
-    width: 100,
-    height: 100,
-    marginBottom: 20,
-  },
-
-  title: {
-    fontSize: 30,
-    fontWeight: "bold",
-  },
-
-  subtitle: {
-    fontSize: 16,
-    marginTop: 10,
+    backgroundColor: "#f0f0f0",
+    padding:20,
   },
 });
