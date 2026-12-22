@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "hello-world",
-    "slug": "hello-world",
+    "name": "Bounce Tayo Pre",
+    "slug": "bounce-tayo-pre",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "helloworld",
+    "scheme": "bounce-tayo-pre",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
