@@ -1,47 +1,70 @@
-
-import { useEffect } from "react";
-
 import { Canvas, Circle } from "@shopify/react-native-skia";
+import { Pressable, StyleSheet } from "react-native";
 
 import {
-    cancelAnimation,
-    useSharedValue,
-    withRepeat,
-    withTiming,
+  useFrameCallback,
+  useSharedValue,
 } from "react-native-reanimated";
 
 export default function GameCanvas() {
 
-  // Starting vertical position of our ball
-  const ballY = useSharedValue(90);
+  // Ball position
+  const ballY = useSharedValue(80);
 
-  useEffect(() => {
+  // Ball velocity
+  const  velocityY = useSharedValue(80);
 
-    // Animate the ball up and down
-    ballY.value = withRepeat(
-      withTiming(210, {
-        duration: 700,
-      }),
-      -1,
-      true
+  // Game physics
+  const gravity = 1200;
+
+  // Ground position
+  const ground = 280;
+  const ballRadius = 20;
+
+  // Game Loop 
+  useFrameCallback((frameInfo)=> {
+    "worklet";
+
+    const dt = Math.min(
+      (frameInfo.timeSinceFirstFrame ?? 0) / 1000,
+      0.032
     );
 
-    return () => {
-      cancelAnimation(ballY);
-    };
+    //Apply gravity
+    velocityY.value += gravity * dt;
 
-  }, [ballY]);
+    //Update ball position
+    ballY.value += velocityY.value * dt;
+
+    //Stop the ball at the ground
+    if (ballY.value + ballRadius >= ground){
+      ballY.value = ground - ballRadius;
+      velocityY.value = 0;
+    }
+  });
+
+  // Jump when screen is tapped
+  function jump() {
+    velocityY.value = -450;
+  }
 
   return (
-    <Canvas style={{ width: 300, height: 300 }}>
-
-      <Circle
+    <Pressable onPress={jump} style={styles.container}>
+      <Canvas style={{ width: 300, height: 300}}>
+        <Circle 
         cx={150}
         cy={ballY}
-        r={40}
-        color="orange"
-      />
-
-    </Canvas>
+        r={ballRadius}
+        color="#ffcc00"
+        />
+      </Canvas>
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    width: 300,
+    height: 300,
+  },
+});
