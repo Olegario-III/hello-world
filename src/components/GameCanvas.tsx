@@ -1,5 +1,5 @@
-import { Canvas, Circle } from "@shopify/react-native-skia";
-import { Pressable, StyleSheet } from "react-native";
+import { Canvas, Circle, Rect } from "@shopify/react-native-skia";
+import { Pressable, StyleSheet, useWindowDimensions } from "react-native";
 
 import {
   useFrameCallback,
@@ -8,6 +8,9 @@ import {
 
 export default function GameCanvas() {
 
+  //Get screen dimentions
+  const { width, height } = useWindowDimensions();
+
   // Ball position
   const ballY = useSharedValue(80);
 
@@ -15,18 +18,21 @@ export default function GameCanvas() {
   const  velocityY = useSharedValue(80);
 
   // Game physics
-  const gravity = 1200;
+  const gravity = 1500;
 
   // Ground position
-  const ground = 280;
+  const ground = height - 40;
   const ballRadius = 20;
+
+  //Obstacle position
+  const obstacleX = useSharedValue(width);
 
   // Game Loop 
   useFrameCallback((frameInfo)=> {
     "worklet";
 
     const dt = Math.min(
-      (frameInfo.timeSinceFirstFrame ?? 0) / 1000,
+      (frameInfo.timeSincePreviousFrame ?? 0) / 1000,
       0.032
     );
 
@@ -35,6 +41,14 @@ export default function GameCanvas() {
 
     //Update ball position
     ballY.value += velocityY.value * dt;
+
+    //Move obstacle to the left
+    obstacleX.value -= 20 * dt;
+
+    //Reset obstacle when it leaves the screen
+    if (obstacleX.value < -50){
+      obstacleX.value = width;
+    }
 
     //Stop the ball at the ground
     if (ballY.value + ballRadius >= ground){
@@ -50,12 +64,26 @@ export default function GameCanvas() {
 
   return (
     <Pressable onPress={jump} style={styles.container}>
-      <Canvas style={{ width: 300, height: 300}}>
+      <Canvas style={styles.canvas}>
         <Circle 
-        cx={150}
+        cx={width / 2}
         cy={ballY}
         r={ballRadius}
         color="#ffcc00"
+        />
+        <Rect 
+        x={obstacleX}
+        y={0}
+        width={50}
+        height={height * 0.3}
+        color="#22c55e"
+        />
+        <Rect 
+        x={obstacleX}
+        y={height * 0.65}
+        width={50}
+        height={height * 0.35}
+        color="#22c55e"
         />
       </Canvas>
     </Pressable>
@@ -64,7 +92,11 @@ export default function GameCanvas() {
 
 const styles = StyleSheet.create({
   container: {
-    width: 300,
-    height: 300,
+    width: "100%",
+    height: "100%",
+  },
+  canvas: {
+    width: "100%",
+    height: "100%",
   },
 });
