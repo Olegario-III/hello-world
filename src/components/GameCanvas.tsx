@@ -24,12 +24,19 @@ export default function GameCanvas() {
   const ground = height - 40;
   const ballRadius = 20;
 
+  // Game over variable
+  const gameOver = useSharedValue(false);
+
   //Obstacle position
   const obstacleX = useSharedValue(width);
 
   // Game Loop 
   useFrameCallback((frameInfo)=> {
     "worklet";
+
+    if (gameOver.value) {
+      return;
+    }
 
     const dt = Math.min(
       (frameInfo.timeSincePreviousFrame ?? 0) / 1000,
@@ -55,10 +62,28 @@ export default function GameCanvas() {
       ballY.value = ground - ballRadius;
       velocityY.value = 0;
     }
+
+    //Check horizontal collision
+    const hitHorizontal = 
+    width / 2 + ballRadius > obstacleX.value &&
+    width / 2 - ballRadius < obstacleX.value + 50;
+
+    //Check vertical collision
+    const hitTop =
+      ballY.value - ballRadius < height * 0.3;
+
+    const hitBottom =
+      ballY.value + ballRadius > height * 0.65;
+
+    // Game over
+    if (hitHorizontal && (hitTop || hitBottom)) {
+      gameOver.value = true;
+    }
   });
 
   // Jump when screen is tapped
   function jump() {
+    if (gameOver.value) return;
     velocityY.value = -450;
   }
 
