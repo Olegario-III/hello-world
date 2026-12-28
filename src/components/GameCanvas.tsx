@@ -30,6 +30,22 @@ export default function GameCanvas() {
   //Obstacle position
   const obstacleX = useSharedValue(width);
 
+  //Monster position
+  const monsterX = useSharedValue(width);
+  const monsterY = useSharedValue(height * 0.5);
+
+  //Monster vertical direction
+  const monsterDirection = useSharedValue(1);
+
+  //Monster settings
+  const monsterRadius = 25;
+  const monsterSpeed = 160;
+  const monsterVerticalSpeed = 100;
+
+  //Vertical Movement limits
+  const monsterMinY = height * 0.25;
+  const monsterMaxY = height * 0.65;
+
   // Game Loop 
   useFrameCallback((frameInfo)=> {
     "worklet";
@@ -61,6 +77,33 @@ export default function GameCanvas() {
     if (ballY.value + ballRadius >= ground){
       ballY.value = ground - ballRadius;
       velocityY.value = 0;
+    }
+
+    //Move monster horizontally
+    monsterX.value -= monsterSpeed *dt;
+
+    //Move monster vertically
+    monsterY.value +=
+      monsterDirection.value * monsterVerticalSpeed * dt;
+    
+    //Reverse direction at vertical limits
+    if (monsterY.value >= monsterMaxY) {
+      monsterY.value = monsterMaxY;
+      monsterDirection.value = -1;
+    }
+
+    if (monsterY.value <= monsterMinY) {
+      monsterY.value = monsterMinY;
+      monsterDirection.value = 1;
+    }
+
+    //Reset monster  when it leaves the screen
+    if (monsterX.value < -monsterRadius * 2) {
+      monsterX.value = width + 100;
+      monsterY .value = monsterMinY +
+        Math.random() * (monsterMaxY - monsterMinY);
+
+      monsterDirection.value = 1;
     }
 
     //Check horizontal collision
@@ -109,6 +152,12 @@ export default function GameCanvas() {
         width={50}
         height={height * 0.35}
         color="#22c55e"
+        />
+        <Circle 
+        cx={monsterX}
+        cy={monsterY}
+        r={monsterRadius}
+        color="#a855f7"
         />
       </Canvas>
     </Pressable>
