@@ -1,5 +1,5 @@
 import { Canvas, Circle, Rect } from "@shopify/react-native-skia";
-import { Pressable, StyleSheet, useWindowDimensions } from "react-native";
+import { Button, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import {
   useFrameCallback,
@@ -45,6 +45,18 @@ export default function GameCanvas() {
   //Vertical Movement limits
   const monsterMinY = height * 0.25;
   const monsterMaxY = height * 0.65;
+
+  //Attack state
+  const isAttacking = useSharedValue(false);
+
+  //Ball horizontal position
+  const ballX = useSharedValue(width / 2);
+
+  //Attack movement
+  const attackProgress = useSharedValue(0);
+
+  const attackDistance = 120;
+  const attackDuration = 0.2;
 
   // Game Loop 
   useFrameCallback((frameInfo)=> {
@@ -132,6 +144,22 @@ export default function GameCanvas() {
     if (hitHorizontal && (hitTop || hitBottom)) {
       gameOver.value = true;
     }
+
+    //Attack movement
+    if (isAttacking.value) {
+      attackProgress.value += dt / attackDuration;
+
+      if (attackProgress.value >= 1) {
+        attackProgress.value = 0;
+        isAttacking.value = false;
+        ballX.value = width / 2;
+      } else {
+        ballX.value =
+          width / 2 + attackDistance + Math.sin(
+            attackProgress.value * Math.PI
+          );
+      }
+    }
   });
 
   // Jump when screen is tapped
@@ -140,11 +168,20 @@ export default function GameCanvas() {
     velocityY.value = -450;
   }
 
+  //Attack function
+  function attack() {
+    if (isAttacking.value) return;
+
+    isAttacking.value = true;
+    attackProgress.value = 0;
+  }
+
   return (
-    <Pressable onPress={jump} style={styles.container}>
+    <View style={styles.container}>
+    <Pressable onPress={jump} style={styles.gameArea}>
       <Canvas style={styles.canvas}>
         <Circle 
-        cx={width / 2}
+        cx={ballX}
         cy={ballY}
         r={ballRadius}
         color="#ffcc00"
@@ -171,16 +208,19 @@ export default function GameCanvas() {
         />
       </Canvas>
     </Pressable>
+    <Button title="Attack" onPress={attack} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: "100%",
-    height: "100%",
+    flex: 1,
+  },
+  gameArea: {
+    flex: 1,
   },
   canvas: {
-    width: "100%",
-    height: "100%",
+    flex: 1,
   },
 });
