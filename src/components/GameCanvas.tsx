@@ -106,6 +106,16 @@ export default function GameCanvas() {
       monsterDirection.value = 1;
     }
 
+    //Check the monster collision
+    const dx = width / 2 - monsterX.value;
+    const dy = ballY.value - monsterY.value;
+
+    const distance = Math.sqrt(dx * dx + dy *dy);
+
+    if (distance < ballRadius + monsterRadius){
+      gameOver.value = true;
+    }
+
     //Check horizontal collision
     const hitHorizontal = 
     width / 2 + ballRadius > obstacleX.value &&
