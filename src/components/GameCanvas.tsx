@@ -15,7 +15,7 @@ export default function GameCanvas() {
   const ballY = useSharedValue(80);
 
   // Ball velocity
-  const  velocityY = useSharedValue(80);
+  const velocityY = useSharedValue(80);
 
   // Game physics
   const gravity = 1500;
@@ -52,14 +52,19 @@ export default function GameCanvas() {
   //Ball horizontal position
   const ballX = useSharedValue(width / 2);
 
-  //Attack movement
-  const attackProgress = useSharedValue(0);
+  const attackElapsed = useSharedValue(0);
+
+  //Attack timing
+  const forwardDuration = 0.18;
+  const holdDuration = 0.06;
+  const returnDuration = 0.31;
 
   const attackDistance = 120;
-  const attackDuration = 0.2;
+  const attackDuration =
+    forwardDuration + holdDuration + returnDuration;
 
   // Game Loop 
-  useFrameCallback((frameInfo)=> {
+  useFrameCallback((frameInfo) => {
     "worklet";
 
     if (gameOver.value) {
@@ -81,23 +86,23 @@ export default function GameCanvas() {
     obstacleX.value -= 20 * dt;
 
     //Reset obstacle when it leaves the screen
-    if (obstacleX.value < -50){
+    if (obstacleX.value < -50) {
       obstacleX.value = width;
     }
 
     //Stop the ball at the ground
-    if (ballY.value + ballRadius >= ground){
+    if (ballY.value + ballRadius >= ground) {
       ballY.value = ground - ballRadius;
       velocityY.value = 0;
     }
 
     //Move monster horizontally
-    monsterX.value -= monsterSpeed *dt;
+    monsterX.value -= monsterSpeed * dt;
 
     //Move monster vertically
     monsterY.value +=
       monsterDirection.value * monsterVerticalSpeed * dt;
-    
+
     //Reverse direction at vertical limits
     if (monsterY.value >= monsterMaxY) {
       monsterY.value = monsterMaxY;
@@ -112,7 +117,7 @@ export default function GameCanvas() {
     //Reset monster  when it leaves the screen
     if (monsterX.value < -monsterRadius * 2) {
       monsterX.value = width + 100;
-      monsterY .value = monsterMinY +
+      monsterY.value = monsterMinY +
         Math.random() * (monsterMaxY - monsterMinY);
 
       monsterDirection.value = 1;
@@ -122,16 +127,16 @@ export default function GameCanvas() {
     const dx = width / 2 - monsterX.value;
     const dy = ballY.value - monsterY.value;
 
-    const distance = Math.sqrt(dx * dx + dy *dy);
+    const distance = Math.sqrt(dx * dx + dy * dy);
 
-    if (distance < ballRadius + monsterRadius){
+    if (distance < ballRadius + monsterRadius) {
       gameOver.value = true;
     }
 
     //Check horizontal collision
-    const hitHorizontal = 
-    width / 2 + ballRadius > obstacleX.value &&
-    width / 2 - ballRadius < obstacleX.value + 50;
+    const hitHorizontal =
+      width / 2 + ballRadius > obstacleX.value &&
+      width / 2 - ballRadius < obstacleX.value + 50;
 
     //Check vertical collision
     const hitTop =
@@ -145,21 +150,48 @@ export default function GameCanvas() {
       gameOver.value = true;
     }
 
-    //Attack movement
+    // Handle attack animation
     if (isAttacking.value) {
-      attackProgress.value += dt / attackDuration;
+      attackElapsed.value += dt;
 
-      if (attackProgress.value >= 1) {
-        attackProgress.value = 0;
-        isAttacking.value = false;
-        ballX.value = width / 2;
-      } else {
+      const forwardEnd = forwardDuration;
+      const holdEnd = forwardDuration + holdDuration;
+
+      if (attackElapsed.value < forwardEnd) {
+        // Forward plunge
+        const progress = attackElapsed.value / forwardDuration;
+
+        // Smooth acceleration
+        const eased = progress * progress;
+
         ballX.value =
-          width / 2 + attackDistance + Math.sin(
-            attackProgress.value * Math.PI
-          );
+          width / 2 + attackDistance * eased;
+
+      } else if (attackElapsed.value < holdEnd) {
+        // Brief impact pause
+        ballX.value = width / 2 + attackDistance;
+
+      } else if (attackElapsed.value < attackDuration) {
+        // Return to original position
+        const progress =
+          (attackElapsed.value - holdEnd) / returnDuration;
+
+        // Smooth return
+        const eased = progress * progress * (3 - 2 * progress);
+
+        ballX.value =
+          width / 2 + attackDistance * (1 - eased);
+
+      } else {
+        // Attack finished
+        ballX.value = width / 2;
+        attackElapsed.value = 0;
+        isAttacking.value = false;
       }
+
+      return;
     }
+
   });
 
   // Jump when screen is tapped
@@ -170,45 +202,45 @@ export default function GameCanvas() {
 
   //Attack function
   function attack() {
-    if (isAttacking.value) return;
+    if (isAttacking.value || gameOver.value) return;
 
     isAttacking.value = true;
-    attackProgress.value = 0;
+    attackElapsed.value = 0;
   }
 
   return (
     <View style={styles.container}>
-    <Pressable onPress={jump} style={styles.gameArea}>
-      <Canvas style={styles.canvas}>
-        <Circle 
-        cx={ballX}
-        cy={ballY}
-        r={ballRadius}
-        color="#ffcc00"
-        />
-        <Rect 
-        x={obstacleX}
-        y={0}
-        width={50}
-        height={height * 0.3}
-        color="#22c55e"
-        />
-        <Rect 
-        x={obstacleX}
-        y={height * 0.65}
-        width={50}
-        height={height * 0.35}
-        color="#22c55e"
-        />
-        <Circle 
-        cx={monsterX}
-        cy={monsterY}
-        r={monsterRadius}
-        color="#a855f7"
-        />
-      </Canvas>
-    </Pressable>
-    <Button title="Attack" onPress={attack} />
+      <Pressable onPress={jump} style={styles.gameArea}>
+        <Canvas style={styles.canvas}>
+          <Circle
+            cx={ballX}
+            cy={ballY}
+            r={ballRadius}
+            color="#ffcc00"
+          />
+          <Rect
+            x={obstacleX}
+            y={0}
+            width={50}
+            height={height * 0.3}
+            color="#22c55e"
+          />
+          <Rect
+            x={obstacleX}
+            y={height * 0.65}
+            width={50}
+            height={height * 0.35}
+            color="#22c55e"
+          />
+          <Circle
+            cx={monsterX}
+            cy={monsterY}
+            r={monsterRadius}
+            color="#a855f7"
+          />
+        </Canvas>
+      </Pressable>
+      <Button title="Attack" onPress={attack} />
     </View>
   );
 }
