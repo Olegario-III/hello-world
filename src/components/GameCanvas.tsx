@@ -56,12 +56,16 @@ export default function GameCanvas() {
 
   //Attack timing
   const forwardDuration = 0.18;
-  const holdDuration = 0.06;
-  const returnDuration = 0.31;
+  const holdDuration = 0.08;
+  const returnDuration = 0.25;
+  const returnHoldDuration = 0.12;
 
   const attackDistance = 120;
   const attackDuration =
-    forwardDuration + holdDuration + returnDuration;
+    forwardDuration +
+    holdDuration +
+    returnDuration +
+    returnHoldDuration;
 
   // Game Loop 
   useFrameCallback((frameInfo) => {
@@ -155,35 +159,34 @@ export default function GameCanvas() {
       attackElapsed.value += dt;
 
       const forwardEnd = forwardDuration;
-      const holdEnd = forwardDuration + holdDuration;
+      const holdEnd = forwardEnd + holdDuration;
+      const returnEnd = holdEnd + returnDuration;
 
       if (attackElapsed.value < forwardEnd) {
-        // Forward plunge
+        // Move forward
         const progress = attackElapsed.value / forwardDuration;
 
-        // Smooth acceleration
-        const eased = progress * progress;
-
         ballX.value =
-          width / 2 + attackDistance * eased;
+          width / 2 + attackDistance * progress;
 
       } else if (attackElapsed.value < holdEnd) {
-        // Brief impact pause
+        // Pause at attack position
         ballX.value = width / 2 + attackDistance;
 
-      } else if (attackElapsed.value < attackDuration) {
-        // Return to original position
+      } else if (attackElapsed.value < returnEnd) {
+        // Return along the same straight line
         const progress =
           (attackElapsed.value - holdEnd) / returnDuration;
 
-        // Smooth return
-        const eased = progress * progress * (3 - 2 * progress);
-
         ballX.value =
-          width / 2 + attackDistance * (1 - eased);
+          width / 2 + attackDistance * (1 - progress);
+
+      } else if (attackElapsed.value < attackDuration) {
+        // Pause at original position
+        ballX.value = width / 2;
 
       } else {
-        // Attack finished
+        // Finish attack
         ballX.value = width / 2;
         attackElapsed.value = 0;
         isAttacking.value = false;
